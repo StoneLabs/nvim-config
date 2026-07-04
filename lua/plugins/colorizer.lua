@@ -6,6 +6,8 @@ return {
       css = { mode = "background" },
       scss = { mode = "background" },
       less = { mode = "background" },
+      html = { mode = "background" },
+      vue = { mode = "background" },
     },
   },
 }

@@ -7,11 +7,37 @@ vim.lsp.config("*", {
   capabilities = require("cmp_nvim_lsp").default_capabilities(),
 })
 
+local vue_plugin_path = vim.fn.stdpath("data")
+  .. "/mason/packages/vue-language-server/node_modules/@vue/language-server"
+
+vim.lsp.config("ts_ls", {
+  filetypes = {
+    "typescript",
+    "javascript",
+    "javascriptreact",
+    "typescriptreact",
+    "vue",
+  },
+  init_options = {
+    plugins = {
+      {
+        name = "@vue/typescript-plugin",
+        location = vue_plugin_path,
+        languages = { "vue" },
+        configNamespace = "typescript",
+        enableForWorkspaceWithTypeScriptVersion = true,
+      },
+    },
+  },
+})
+
 vim.lsp.enable({
   "lua_ls",
   "pyright",
   "roslyn_ls",
   "ts_ls",
+  "vue_ls",
+  "tailwindcss",
   "rust_analyzer",
   "gopls",
   "clangd",
