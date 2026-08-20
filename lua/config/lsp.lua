@@ -31,6 +31,37 @@ vim.lsp.config("ts_ls", {
   },
 })
 
+vim.lsp.config("pyright", {
+  before_init = function(_, config)
+    local root = config.root_dir
+    if not root then
+      return
+    end
+
+    local python_settings = {}
+
+    for _, venv_name in ipairs({ ".venv", "venv" }) do
+      if vim.fn.isdirectory(root .. "/" .. venv_name) == 1 then
+        python_settings.venvPath = root
+        python_settings.venv = venv_name
+        break
+      end
+    end
+
+    if vim.fn.isdirectory(root .. "/src") == 1 then
+      python_settings.analysis = { extraPaths = { root .. "/src" } }
+    end
+
+    if vim.tbl_isempty(python_settings) then
+      return
+    end
+
+    config.settings = vim.tbl_deep_extend("force", config.settings or {}, {
+      python = python_settings,
+    })
+  end,
+})
+
 vim.lsp.enable({
   "lua_ls",
   "pyright",
