@@ -28,3 +28,5 @@ WRN 2026-07-03T10:15:09.449 ?.776921   socket_watcher_start:184: Failed to remov
 WRN 2026-07-03T10:15:09.449 ?.776921   server_start:197: Failed to start server: no such file or directory: /run/user/1000/
 WRN 2026-07-03T10:15:44.517 ?.777236   socket_watcher_start:184: Failed to remove stale socket /run/user/1000/nvim.777236.0: no such file or directory
 WRN 2026-07-03T10:15:44.518 ?.777236   server_start:197: Failed to start server: no such file or directory: /run/user/1000/
+WRN 2026-07-04T21:19:55.332 ?.506340   socket_watcher_start:184: Failed to remove stale socket /run/user/1000/nvim.506340.0: no such file or directory
+WRN 2026-07-04T21:19:55.332 ?.506340   server_start:197: Failed to start server: no such file or directory: /run/user/1000/

@@ -19,6 +19,7 @@ return {
           "rust-analyzer",
           "gopls",
           "clangd",
+          "codelldb",
           "bash-language-server",
           "json-lsp",
           "yaml-language-server",
