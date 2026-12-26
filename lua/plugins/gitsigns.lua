@@ -16,6 +16,11 @@ return {
         current_line_blame = true,
     },
 
+    config = function(_, opts)
+        require("config.private").mask_gitsigns()
+        require("gitsigns").setup(opts)
+    end,
+
     keys = {
         { "]h", function() require("gitsigns").next_hunk() end, desc = "Next hunk" },
         { "[h", function() require("gitsigns").prev_hunk() end, desc = "Previous hunk" },

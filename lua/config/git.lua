@@ -1,5 +1,7 @@
 local M = {}
 
+local private = require("config.private")
+
 local function map(lhs, rhs, desc)
   vim.keymap.set("n", lhs, rhs, { desc = desc, silent = true })
 end
@@ -9,7 +11,12 @@ local function in_repo()
 end
 
 local function git_lines(args)
-  return vim.fn.systemlist(vim.list_extend({ "git", "--no-pager" }, args))
+  local lines = vim.fn.systemlist(vim.list_extend({ "git", "--no-pager" }, args))
+  local code = vim.v.shell_error -- redact() runs git too, which resets it
+  if private.enabled() then
+    lines = private.redact(lines)
+  end
+  return lines, code
 end
 
 local function commit_template()
@@ -80,10 +87,10 @@ local function git_commit()
 
       local msgfile = vim.fn.tempname()
       vim.fn.writefile(msg, msgfile)
-      local result = vim.fn.systemlist({ "git", "commit", "-F", msgfile })
+      local result, code = git_lines({ "commit", "-F", msgfile })
       vim.fn.delete(msgfile)
 
-      if vim.v.shell_error ~= 0 then
+      if code ~= 0 then
         vim.notify(table.concat(result, "\n"), vim.log.levels.ERROR)
         return
       end
@@ -163,13 +170,40 @@ local function git_terminal(args, opts)
   end
 end
 
+-- push/pull print the remote URL, so in private mode run them without a
+-- terminal and only report the redacted result
+local function git_sync(cmd)
+  if not private.enabled() then
+    git_terminal({ cmd })
+    return
+  end
+  if not in_repo() then
+    vim.notify("Not a git repository", vim.log.levels.ERROR)
+    return
+  end
+
+  vim.notify("git " .. cmd .. "...")
+  vim.system({ "git", cmd }, {
+    text = true,
+    detach = true, -- no tty, so ssh fails instead of prompting over the UI
+    env = { GIT_TERMINAL_PROMPT = "0" },
+  }, vim.schedule_wrap(function(res)
+    if res.code == 0 then
+      vim.notify("git " .. cmd .. " done")
+      return
+    end
+    local lines = private.redact(vim.split(vim.trim(res.stdout .. res.stderr), "\n"))
+    vim.notify(table.concat(lines, "\n"), vim.log.levels.ERROR)
+  end))
+end
+
 local function git_run(args)
   if not in_repo() then
     vim.notify("Not a git repository", vim.log.levels.ERROR)
     return
   end
-  local lines = git_lines(args)
-  if vim.v.shell_error ~= 0 then
+  local lines, code = git_lines(args)
+  if code ~= 0 then
     vim.notify(table.concat(lines, "\n"), vim.log.levels.ERROR)
     return
   end
@@ -193,12 +227,15 @@ map("<leader>gR", function() show({ "reflog", "--oneline", "-20" }, { name = "gi
 map("<leader>gb", function() show({ "branch", "-vv" }, { name = "git://branch" }) end, "Git branches")
 map("<leader>gr", function() show({ "remote", "-v" }, { name = "git://remote" }) end, "Git remotes")
 map("<leader>gS", function() show({ "stash", "list" }, { name = "git://stash" }) end, "Git stash list")
-map("<leader>gB", function() show_file({ "blame" }, { name = "git://blame", ft = "git" }) end, "Git blame file")
+map("<leader>gB", function()
+  -- private.redact() finds the author column by the ISO date after it
+  show_file({ "blame", "--date=iso" }, { name = "git://blame", ft = "git" })
+end, "Git blame file")
 map("<leader>ga", function() git_run({ "add", vim.fn.expand("%") }) end, "Git add file")
 map("<leader>gu", function() git_run({ "add", "-u" }) end, "Git add update")
 map("<leader>gA", function() git_run({ "add", "-A" }) end, "Git add all")
 map("<leader>gc", git_commit, "Git commit")
-map("<leader>gp", function() git_terminal({ "push" }) end, "Git push")
-map("<leader>gP", function() git_terminal({ "pull" }) end, "Git pull")
+map("<leader>gp", function() git_sync("push") end, "Git push")
+map("<leader>gP", function() git_sync("pull") end, "Git pull")
 
 return M
